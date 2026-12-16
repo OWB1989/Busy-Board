@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BusyBoard Control</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+}
+h1 {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+.subtitle {
+  font-size: 14px;
+  color: #888;
+  margin-bottom: 24px;
+}
+.status {
+  font-size: 14px;
+  padding: 8px 20px;
+  border-radius: 20px;
+  margin-bottom: 24px;
+  font-weight: 500;
+}
+.status.disconnected {
+  background: #3a1a1a;
+  color: #ff6b6b;
+}
+.status.connected {
+  background: #1a3a1a;
+  color: #6bff6b;
+}
+.connect-btn {
+  background: #4a90d9;
+  color: white;
+  border: none;
+  padding: 14px 32px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 24px;
+  width: 100%;
+  max-width: 320px;
+}
+.connect-btn:active { background: #3a7bc8; }
+.connect-btn:disabled {
+  background: #333;
+  color: #666;
+}
+.card {
+  background: #16213e;
+  border-radius: 16px;
+  padding: 20px;
+  width: 100%;
+  max-width: 320px;
+  margin-bottom: 16px;
+}
+.card h2 {
+  font-size: 16px;
+  margin-bottom: 16px;
+  color: #ccc;
+}
+.color-picker-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.color-preview {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 3px solid #333;
+  margin-bottom: 8px;
+}
+input[type="color"] {
+  width: 100%;
+  height: 50px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: none;
+}
+.preset-colors {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.preset {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #333;
+  cursor: pointer;
+}
+.preset:active { transform: scale(0.9); }
+.slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.slider-group label {
+  font-size: 14px;
+  color: #aaa;
+  display: flex;
+  justify-content: space-between;
+}
+input[type="range"] {
+  width: 100%;
+  height: 8px;
+  -webkit-appearance: none;
+  background: #333;
+  border-radius: 4px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  background: #4a90d9;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mode-btn {
+  background: #1a1a2e;
+  color: #ccc;
+  border: 2px solid #333;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.mode-btn.active {
+  border-color: #4a90d9;
+  color: #4a90d9;
+  background: #1a2a4e;
+}
+.mode-btn:active { transform: scale(0.95); }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h1>🧸 BusyBoard</h1>
+<p class="subtitle">Control de luces para papás</p>
+
+<div class="status disconnected" id="status">Desconectado</div>
+
+<button class="connect-btn" id="connectBtn" onclick="toggleConnection()">
+  Conectar
+</button>
+
+<div class="card hidden" id="controls">
+  <h2>🎨 Color</h2>
+  <div class="color-picker-wrapper">
+    <div class="color-preview" id="preview" style="background:#0000ff"></div>
+    <input type="color" id="colorPicker" value="#0000ff" onchange="sendColor(this.value)">
+  </div>
+  <div class="preset-colors">
+    <div class="preset" style="background:#ff0000" onclick="pickColor('#ff0000')"></div>
+    <div class="preset" style="background:#00ff00" onclick="pickColor('#00ff00')"></div>
+    <div class="preset" style="background:#0000ff" onclick="pickColor('#0000ff')"></div>
+    <div class="preset" style="background:#ffff00" onclick="pickColor('#ffff00')"></div>
+    <div class="preset" style="background:#ff00ff" onclick="pickColor('#ff00ff')"></div>
+    <div class="preset" style="background:#ff8800" onclick="pickColor('#ff8800')"></div>
+    <div class="preset" style="background:#00ffff" onclick="pickColor('#00ffff')"></div>
+    <div class="preset" style="background:#ff1493" onclick="pickColor('#ff1493')"></div>
+    <div class="preset" style="background:#7b2fff" onclick="pickColor('#7b2fff')"></div>
+    <div class="preset" style="background:#ffffff" onclick="pickColor('#ffffff')"></div>
+  </div>
+</div>
+
+<div class="card hidden" id="brightnessCard">
+  <h2>💡 Brillo</h2>
+  <div class="slider-group">
+    <label>
+      <span>Intensidad</span>
+      <span id="brightVal">50</span>
+    </label>
+    <input type="range" id="brightness" min="5" max="255" value="50"
+           oninput="sendBrightness(this.value)">
+  </div>
+</div>
+
+<div class="card hidden" id="modesCard">
+  <h2>✨ Animación</h2>
+  <div class="modes">
+    <button class="mode-btn active" onclick="sendMode(0, this)">Sólido</button>
+    <button class="mode-btn" onclick="sendMode(1, this)">Arcoíris</button>
+    <button class="mode-btn" onclick="sendMode(2, this)">Pulso</button>
+    <button class="mode-btn" onclick="sendMode(3, this)">Flash</button>
+  </div>
+</div>
+
+<script>
+const SERVICE_UUID        = '12345678-1234-1234-1234-123456789abc';
+const COLOR_CHAR_UUID     = '12345678-1234-1234-1234-123456789abd';
+const BRIGHT_CHAR_UUID    = '12345678-1234-1234-1234-123456789abe';
+const MODE_CHAR_UUID      = '12345678-1234-1234-1234-123456789abf';
+
+let device = null;
+let colorChar = null;
+let brightChar = null;
+let modeChar = null;
+
+async function toggleConnection() {
+  if (device && device.gatt.connected) {
+    device.gatt.disconnect();
+    return;
+  }
+  try {
+    const btn = document.getElementById('connectBtn');
+    btn.textContent = 'Buscando...';
+    btn.disabled = true;
+
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ name: 'BusyBoard' }],
+      optionalServices: [SERVICE_UUID]
+    });
+
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+
+    colorChar = await service.getCharacteristic(COLOR_CHAR_UUID);
+    brightChar = await service.getCharacteristic(BRIGHT_CHAR_UUID);
+    modeChar = await service.getCharacteristic(MODE_CHAR_UUID);
+
+    onConnected();
+  } catch (err) {
+    console.error(err);
+    onDisconnected();
+  }
+}
+
+function onConnected() {
+  const status = document.getElementById('status');
+  status.textContent = 'Conectado';
+  status.className = 'status connected';
+
+  const btn = document.getElementById('connectBtn');
+  btn.textContent = 'Desconectar';
+  btn.disabled = false;
+
+  document.getElementById('controls').classList.remove('hidden');
+  document.getElementById('brightnessCard').classList.remove('hidden');
+  document.getElementById('modesCard').classList.remove('hidden');
+}
+
+function onDisconnected() {
+  const status = document.getElementById('status');
+  status.textContent = 'Desconectado';
+  status.className = 'status disconnected';
+
+  const btn = document.getElementById('connectBtn');
+  btn.textContent = 'Conectar';
+  btn.disabled = false;
+
+  document.getElementById('controls').classList.add('hidden');
+  document.getElementById('brightnessCard').classList.add('hidden');
+  document.getElementById('modesCard').classList.add('hidden');
+
+  colorChar = null;
+  brightChar = null;
+  modeChar = null;
+}
+
+function hexToRgb(hex) {
+  hex = hex.replace('#', '');
+  return [
+    parseInt(hex.substring(0, 2), 16),
+    parseInt(hex.substring(2, 4), 16),
+    parseInt(hex.substring(4, 6), 16)
+  ];
+}
+
+async function sendColor(hex) {
+  document.getElementById('preview').style.background = hex;
+  document.getElementById('colorPicker').value = hex;
+  if (!colorChar) return;
+  try {
+    const rgb = hexToRgb(hex);
+    await colorChar.writeValueWithoutResponse(new Uint8Array(rgb));
+  } catch (e) { console.error(e); }
+}
+
+function pickColor(hex) {
+  sendColor(hex);
+}
+
+let brightTimeout = null;
+function sendBrightness(val) {
+  document.getElementById('brightVal').textContent = val;
+  if (!brightChar) return;
+  clearTimeout(brightTimeout);
+  brightTimeout = setTimeout(async () => {
+    try {
+      await brightChar.writeValueWithoutResponse(new Uint8Array([parseInt(val)]));
+    } catch (e) { console.error(e); }
+  }, 50);
+}
+
+async function sendMode(mode, btn) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (!modeChar) return;
+  try {
+    await modeChar.writeValueWithoutResponse(new Uint8Array([mode]));
+  } catch (e) { console.error(e); }
+}
+</script>
+
+</body>
+</html>
